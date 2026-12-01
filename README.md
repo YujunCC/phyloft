@@ -2,12 +2,15 @@
 
 **PHYlogenetic Links, Overlapping Features and Trees.**
 
-PHYLOFT helps researchers inspect relationships in difficult taxonomic groups. It provides two main methods in one Python package:
+PHYLOFT grew out of research on classification and evolution in **Haworthia**. Shallow genetic divergence, hybridization and different genetic connections among populations motivated a framework that preserves sample-level evidence and examines existing names after fitting. The methods can also be used to study other difficult taxonomic groups.
+
+The package retains three complementary methods:
 
 - **ROEF** finds connections within each DNA source and overlapping groups of samples with diagnostic features. It shows the supporting bases and how missing data affect membership.
 - **Adaptive regional lineage integration** builds a global relationship tree from aligned inherited regions. It integrates local genealogies and adds four-sample comparisons where they help distinguish competing trees.
+- **Detailed history inference (complete likelihood)** compares demographic histories with zero or one gene-flow pulse for a small set of terminal units. It integrates coalescent paths and source genealogies to fit candidate histories and their parameters. The implementation accepts 4–6 units; comparative confirmation covered five, with substantially greater computational cost than backbone inference.
 
-The shared report displays connections, source trees, diagnostic positions and existing names together. Samples remain the observations; supplied population identities control repeated sampling; species and variety names are added after fitting.
+The shared report displays ROEF connections, source trees, diagnostic positions and existing names together. Detailed history inference runs separately and produces its own candidate-history results and report. Samples remain the observations; supplied population identities control repeated sampling; species and variety names are added after fitting.
 
 [中文说明](README.zh-CN.md) · [Input formats](docs/INPUTS.md) · [Methods and results](docs/METHODS.md) · [Reproducibility](docs/REPRODUCIBILITY.md)
 
@@ -39,6 +42,7 @@ PHYLOFT runs on the CPU and defaults to one numerical thread. It needs neither e
 | --- | --- | --- |
 | Which samples share distinctive DNA features? | `phyloft roef` | Connections, overlapping feature groups and missing-data bounds |
 | What global tree fits independent inherited regions? | `phyloft backbone` | A Newick tree, competing trees and local evidence |
+| Which branching and gene-flow histories fit a focused set of units? | `phyloft history` | Candidate histories, fitted parameters, a scaffold tree and a separate report |
 | How do connections and source trees compare with existing names? | `phyloft analyze` | A single-file interactive report |
 | How does a new sample relate to the reference collection? | `phyloft query` | Reference scores and weights |
 
@@ -87,9 +91,17 @@ In ROEF's separate new-population retrieval experiment, full-reference evidence 
 
 [Methods and results](docs/METHODS.md) gives the assumptions, comparison settings and advanced models. Frozen summaries and scripts are in `benchmarks/`; the [reproduction guide](docs/REPRODUCIBILITY.md) explains what can be rerun directly.
 
-## Advanced methods
+## Detailed history inference and cross-source prediction
 
-`phyloft history` provides a costly zero/one-pulse demographic history model; `phyloft predict` provides ROEF-DR cross-source sequence prediction. The history implementation accepts 4–6 terminal units, with comparative confirmation at five. Their input requirements are described in the method and input guides.
+The complete-likelihood framework is the third method listed above. Use it to examine a focused set of units after identifying a biological question; its input format and computational settings differ from the backbone workflow. It writes `result.json`, `scaffold.nwk` and `report.html`. The shared `analyze` command runs ROEF and backbone inference; request the detailed history analysis explicitly:
+
+```sh
+phyloft history --help
+```
+
+This interface retains the original final-write behavior and has no per-stage recovery. See [Methods](docs/METHODS.md#complete-likelihood-history) for its model and validation, and [Inputs](docs/INPUTS.md#advanced-formats) for data requirements.
+
+The package also retains `phyloft predict` for ROEF-DR cross-source sequence prediction. That prediction model has its own paired-training requirements, described in the method and input guides.
 
 ## Development
 
