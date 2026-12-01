@@ -1,4 +1,5 @@
-* text=auto eol=lf
+# Preserve the verified scientific snapshots and their byte-level hashes.
+* -text
 *.npz binary
 *.png binary
 *.whl binary
