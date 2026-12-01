@@ -14,6 +14,14 @@ The shared report displays ROEF connections, source trees, diagnostic positions 
 
 [中文说明](README.zh-CN.md) · [Input formats](docs/INPUTS.md) · [Methods and results](docs/METHODS.md) · [Reproducibility](docs/REPRODUCIBILITY.md)
 
+## Method contributions
+
+- **Evidence completion guided by competing trees.** Adaptive regional lineage integration preserves a shared genealogy within each inherited region and selects additional four-sample comparisons that distinguish candidate topologies. Exact incremental scoring reuses unchanged parts of the objective during tree search. The frozen simulation comparison supports an improvement in tree accuracy under its tested conditions; runtime is higher than strengthened ASTRAL.
+- **Overlapping, inspectable evidence for classification.** ROEF retains source-specific sample connections and overlapping diagnostic groups. Exact score bounds show whether missing diagnostic bases can change membership, while whole-block holdouts check reproducibility beyond the fitted samples. Its current contribution is the evidence workflow and classification outputs; the new-population retrieval experiment did not establish an accuracy gain over the older reference-model control.
+- **Explicit comparison of focused history hypotheses.** The complete-likelihood framework compares branching and gene-flow histories by integrating coalescent paths and source genealogies. It retains candidate histories and fitted parameters for inspection. Validation covers small targets; network recovery and computational cost remain the main constraints.
+
+These contributions combine the model structure, evidence selection, computation and classification workflow. [Methods and results](docs/METHODS.md) describes the underlying methods, benchmark settings and validation for each module.
+
 ## Try it
 
 Download the source archive or clone this repository, then open `examples/demo_report.html` in a browser. This artificial example works offline and includes two DNA sources. Click a sample or a connection to inspect the evidence. Enable candidate connections to see those that have not met the refit-repeatability threshold.
