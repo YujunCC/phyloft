@@ -2,7 +2,7 @@
 
 **PHYlogenetic Links, Overlapping Features and Trees**
 
-发现系统发生联系、重叠特征与关系树。名字中间的 **LOF** 也藏着 *Loom of Fate*（命运的织机），是一个《原神》彩蛋。
+发现系统发生联系、重叠特征与关系树。
 
 PHYLOFT帮助研究者检查复杂类群的亲缘关系和分类边界，在一个Python包中提供两种主要方法：
 

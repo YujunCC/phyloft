@@ -2,8 +2,6 @@
 
 **PHYlogenetic Links, Overlapping Features and Trees.**
 
-The name also hides **LOF**, *Loom of Fate*, between PHY and T—a small nod to Genshin Impact.
-
 PHYLOFT helps researchers inspect relationships in difficult taxonomic groups. It provides two main methods in one Python package:
 
 - **ROEF** finds connections within each DNA source and overlapping groups of samples with diagnostic features. It shows the supporting bases and how missing data affect membership.
