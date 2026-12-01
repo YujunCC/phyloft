@@ -6,6 +6,7 @@ recursive-include tests *.py *.npz *.cjs
 recursive-include benchmarks *.json *.md *.py *.npz
 recursive-include case_studies *.md
 include RELEASE_VERIFICATION.json requirements-verified.txt
+include FILE_MANIFEST.json
 recursive-include .github *.yml
 include .gitattributes .gitignore
 global-exclude __pycache__ *.py[cod] *.nbc *.nbi
