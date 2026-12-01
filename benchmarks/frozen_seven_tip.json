@@ -1,0 +1,46 @@
+{
+  "case": "n7_moderate_r00",
+  "outgroup": "U6",
+  "pair_start": [
+    [
+      [
+        0,
+        [
+          1,
+          [
+            [
+              2,
+              3
+            ],
+            5
+          ]
+        ]
+      ],
+      4
+    ],
+    6
+  ],
+  "score": -3.1623639228190967,
+  "tree": [
+    [
+      [
+        0,
+        1
+      ],
+      [
+        [
+          [
+            2,
+            3
+          ],
+          5
+        ],
+        4
+      ]
+    ],
+    6
+  ],
+  "input_sha256": "46e592828a431d64a1b3541ffe36d5940e07f85b8b0a3ed06e082f778a2d94df",
+  "evidence_sha256": "90193e91a7ad923632f3cb83f051940533afa76711c6fffdeac5ddb80733f558",
+  "role": "Existing frozen confirmation regression, not a new independent benchmark"
+}

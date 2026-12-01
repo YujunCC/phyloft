@@ -1,0 +1,11 @@
+include README.md README.zh-CN.md LICENSE CITATION.cff CHANGELOG.md CONTRIBUTING.md SCIENTIFIC_SOURCE_MANIFEST.json
+recursive-include docs *.md
+recursive-include docs/verification *.json
+recursive-include examples *.py *.npz *.json *.fasta *.html
+recursive-include tests *.py *.npz *.cjs
+recursive-include benchmarks *.json *.md *.py *.npz
+recursive-include case_studies *.md
+include RELEASE_VERIFICATION.json requirements-verified.txt
+recursive-include .github *.yml
+include .gitattributes .gitignore
+global-exclude __pycache__ *.py[cod] *.nbc *.nbi

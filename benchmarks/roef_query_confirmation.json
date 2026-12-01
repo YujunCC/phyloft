@@ -1,0 +1,96 @@
+{
+  "cases": 96,
+  "means": {
+    "all": {
+      "adaptive32": 0.7621527777777778,
+      "static32": 0.7335069444444443,
+      "full_reference": 0.8609375,
+      "ROEF_geometry32": 0.732986111111111,
+      "entropy32": 0.6798611111111111,
+      "full_distance": 0.7991319444444445
+    },
+    "clear": {
+      "adaptive32": 1.0,
+      "static32": 1.0,
+      "full_reference": 1.0,
+      "ROEF_geometry32": 0.9895833333333334,
+      "entropy32": 1.0,
+      "full_distance": 1.0
+    },
+    "radiation": {
+      "adaptive32": 0.7569444444444443,
+      "static32": 0.7374999999999999,
+      "full_reference": 0.8930555555555556,
+      "ROEF_geometry32": 0.6722222222222222,
+      "entropy32": 0.6784722222222221,
+      "full_distance": 0.8375
+    },
+    "introgression": {
+      "adaptive32": 0.5909722222222222,
+      "static32": 0.5847222222222223,
+      "full_reference": 0.7666666666666666,
+      "ROEF_geometry32": 0.6243055555555556,
+      "entropy32": 0.5798611111111112,
+      "full_distance": 0.7208333333333333
+    },
+    "missing": {
+      "adaptive32": 0.7006944444444444,
+      "static32": 0.6118055555555556,
+      "full_reference": 0.7840277777777779,
+      "ROEF_geometry32": 0.6458333333333334,
+      "entropy32": 0.4611111111111111,
+      "full_distance": 0.6381944444444444
+    }
+  },
+  "paired": [
+    {
+      "control": "static32",
+      "delta": 0.028645833333333343,
+      "ci": [
+        -0.018923611111111113,
+        0.07638888888888888
+      ],
+      "p": 0.2496875156242188,
+      "wins": 26,
+      "ties": 52,
+      "losses": 18
+    },
+    {
+      "control": "ROEF_geometry32",
+      "delta": 0.02916666666666666,
+      "ci": [
+        -0.02239583333333333,
+        0.0810763888888889
+      ],
+      "p": 0.28433578321083947,
+      "wins": 27,
+      "ties": 45,
+      "losses": 24
+    },
+    {
+      "control": "full_distance",
+      "delta": -0.03697916666666667,
+      "ci": [
+        -0.08645833333333335,
+        0.01440972222222222
+      ],
+      "p": 0.17164141792910353,
+      "wins": 15,
+      "ties": 51,
+      "losses": 30
+    },
+    {
+      "control": "full_reference",
+      "delta": -0.09878472222222223,
+      "ci": [
+        -0.1388888888888889,
+        -0.05920138888888889
+      ],
+      "p": 4.999750012499375e-05,
+      "wins": 10,
+      "ties": 49,
+      "losses": 37
+    }
+  ],
+  "scope": "Hidden ancestral units; test rows are distinct sampling populations. The migration scenario scores ancestral unit retrieval, not migration recovery."
+}

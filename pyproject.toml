@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phyloft"
+version = "0.17.0"
+description = "Sample-level genetic connections, adaptive regional backbones and classification evidence"
+readme = "README.md"
+license = {file = "LICENSE"}
+authors = [{name = "雨筠YujunCC"}]
+keywords = ["phylogenetics", "taxonomy", "ROEF", "rapid-radiation", "population-genetics"]
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "numpy>=1.26,<2", "scipy>=1.12,<2", "biopython>=1.84,<2",
+  "numba>=0.59,<1", "networkx>=3,<4", "scikit-learn>=1.4,<2",
+  "threadpoolctl>=3.1,<4", "msprime>=1.3,<1.4", "tskit>=0.6,<0.7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4,<9", "build>=1,<2", "wheel>=0.43"]
+
+[project.scripts]
+phyloft = "radiation_phylo.software_cli:main"
+phyloft-roef = "radiation_phylo.software_cli:roef_main"
+phyloft-backbone = "radiation_phylo.software_cli:backbone_main"
+radiation-phylo = "radiation_phylo.software_cli:main"
+radiation-roef = "radiation_phylo.software_cli:roef_main"
+radiation-backbone = "radiation_phylo.software_cli:backbone_main"
+radiation-history = "radiation_phylo.coverage_history_cli:main"
+radiation-roef-dr = "radiation_phylo.roef_dr_cli:main"
+
+[project.urls]
+Homepage = "https://github.com/YujunCC/phyloft"
+Repository = "https://github.com/YujunCC/phyloft"
+Issues = "https://github.com/YujunCC/phyloft/issues"
+Documentation = "https://github.com/YujunCC/phyloft#readme"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

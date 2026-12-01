@@ -1,0 +1,74 @@
+{
+  "sample_01": {
+    "reviewed_name": "Demo group 1",
+    "voucher": "V001",
+    "study": "Artificial sequence example",
+    "population_id": "sample_01"
+  },
+  "sample_02": {
+    "reviewed_name": "Demo group 1",
+    "voucher": "V002",
+    "study": "Artificial sequence example",
+    "population_id": "sample_02"
+  },
+  "sample_03": {
+    "reviewed_name": "Demo group 1",
+    "voucher": "V003",
+    "study": "Artificial sequence example",
+    "population_id": "sample_03"
+  },
+  "sample_04": {
+    "reviewed_name": "Demo group 1",
+    "voucher": "V004",
+    "study": "Artificial sequence example",
+    "population_id": "sample_04"
+  },
+  "sample_05": {
+    "reviewed_name": "Demo group 2",
+    "voucher": "V005",
+    "study": "Artificial sequence example",
+    "population_id": "sample_05"
+  },
+  "sample_06": {
+    "reviewed_name": "Demo group 2",
+    "voucher": "V006",
+    "study": "Artificial sequence example",
+    "population_id": "sample_06"
+  },
+  "sample_07": {
+    "reviewed_name": "Demo group 2",
+    "voucher": "V007",
+    "study": "Artificial sequence example",
+    "population_id": "sample_07"
+  },
+  "sample_08": {
+    "reviewed_name": "Demo group 2",
+    "voucher": "V008",
+    "study": "Artificial sequence example",
+    "population_id": "sample_08"
+  },
+  "sample_09": {
+    "reviewed_name": "Demo group 3",
+    "voucher": "V009",
+    "study": "Artificial sequence example",
+    "population_id": "sample_09"
+  },
+  "sample_10": {
+    "reviewed_name": "Demo group 3",
+    "voucher": "V010",
+    "study": "Artificial sequence example",
+    "population_id": "sample_10"
+  },
+  "sample_11": {
+    "reviewed_name": "Demo group 3",
+    "voucher": "V011",
+    "study": "Artificial sequence example",
+    "population_id": "sample_11"
+  },
+  "sample_12": {
+    "reviewed_name": "Demo group 3",
+    "voucher": "V012",
+    "study": "Artificial sequence example",
+    "population_id": "sample_12"
+  }
+}

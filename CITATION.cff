@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Please cite this software and the version used in your analysis."
+type: software
+title: "PHYLOFT: Phylogenetic Links, Overlapping Features and Trees"
+authors:
+  - name: "雨筠YujunCC"
+    website: "https://github.com/YujunCC"
+version: 0.17.0
+date-released: 2026-12-01
+license: BSD-3-Clause
+url: "https://github.com/YujunCC/phyloft"
+repository-code: "https://github.com/YujunCC/phyloft"
+abstract: >-
+  A Python toolkit for source-specific genetic connections, overlapping
+  diagnostic groups, adaptive regional phylogenetic backbones, and
+  sample-level taxonomic evidence reports.
+keywords:
+  - phylogenetics
+  - taxonomy
+  - rapid radiation
+  - genetic connections
+  - ROEF

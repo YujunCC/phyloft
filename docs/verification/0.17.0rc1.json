@@ -1,0 +1,73 @@
+{
+  "version": "0.17.0rc1",
+  "verified_at": "2026-11-20T06:14:16.630251+00:00",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.4 | packaged by Anaconda, Inc. | (main, Jun 18 2024, 15:03:56) [MSC v.1929 64 bit (AMD64)]",
+  "python_executable": "<isolated-venv>/Scripts/python.exe",
+  "installation": {
+    "kind": "Fresh virtualenv, independently resolved dependencies, installed wheel",
+    "import_path": "<isolated-venv>/Lib/site-packages/radiation_phylo",
+    "isolated_from_research_source": true,
+    "installed_python_sources_equal_staged_sources": true,
+    "pip_check": "No broken requirements found"
+  },
+  "tests": {
+    "tests": 38,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frozen_regression": {
+    "case": "n7_moderate_r00",
+    "passed": true,
+    "maximum_centered_evidence_error": 1.0800249583553523e-12,
+    "best_score_error": 2.5579538487363607e-13,
+    "score": -3.1623639228193525
+  },
+  "report_ui": {
+    "passed": true,
+    "pathsChecked": 8,
+    "trees": 2,
+    "scope": "JavaScript VM, source filtering, sample detail, exact SVG endpoints and tree leaf coverage; no browser rendering"
+  },
+  "scientific_source_manifest_sha256": "9852eff25e89349a8b9123293681ca249a34870109bd3655a074a98dc15b312f",
+  "dependencies": {
+    "attrs": "26.1.0",
+    "biopython": "1.88",
+    "cloudpickle": "3.1.3",
+    "colorama": "0.4.6",
+    "demes": "0.2.3",
+    "iniconfig": "2.3.1",
+    "joblib": "1.6.0",
+    "jsonschema": "4.26.0",
+    "jsonschema-specifications": "2025.9.1",
+    "llvmlite": "0.50.0",
+    "msprime": "1.3.4",
+    "narwhals": "2.29.0",
+    "networkx": "3.7",
+    "newick": "1.11.0",
+    "numba": "0.68.1",
+    "numpy": "1.26.4",
+    "packaging": "26.3",
+    "pluggy": "1.7.0",
+    "Pygments": "2.21.0",
+    "pytest": "8.4.2",
+    "referencing": "0.37.0",
+    "rpds-py": "2026.9.1",
+    "ruamel.yaml": "0.19.1",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.17.1",
+    "threadpoolctl": "3.8.0",
+    "tskit": "0.6.4",
+    "typing_extensions": "4.16.0"
+  },
+  "scope": "Packaging and numerical regression of frozen methods; no new comparative-performance experiment",
+  "pending_publication": [
+    "authorship and code ownership",
+    "source license",
+    "citation metadata",
+    "empirical case redistribution"
+  ],
+  "remote_CI": "Definition supplied; Windows/Linux Python 3.11/3.12 jobs have not run remotely",
+  "record_role": "Prior 0.17.0rc1 packaging verification; public version tested separately"
+}

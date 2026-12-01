@@ -1,0 +1,84 @@
+{
+  "project": "phyloft",
+  "version": "0.17.0",
+  "checked_at": "2026-12-01T05:57:47.663657+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.4",
+  "installation": {
+    "wheel_installed": true,
+    "independent_virtual_environment": true,
+    "tested_outside_source_directory": true,
+    "installed_python_sources_match": true
+  },
+  "tests": {
+    "tests": 38,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frozen_regression": {
+    "case": "n7_moderate_r00",
+    "passed": true,
+    "maximum_centered_evidence_error": 1.0800249583553523e-12,
+    "best_score_error": 2.5579538487363607e-13,
+    "score": -3.1623639228193525
+  },
+  "report_ui": {
+    "passed": true,
+    "pathsChecked": 8,
+    "trees": 2,
+    "scope": "JavaScript VM, source filtering, sample detail, exact SVG endpoints and tree leaf coverage; no browser rendering"
+  },
+  "readme_review": {
+    "skill": "shuorenhua",
+    "reviewed": true,
+    "review_scope": "Bilingual README reviewed under the previously read skill; preserved method claims, benchmark numbers and commands; added agreed PHYLOFT name and Loom of Fate wordplay",
+    "files": [
+      {
+        "file": "README.md",
+        "code_blocks_preserved": true,
+        "relative_links_exist": true,
+        "sha256": "75761875b560ce147c2dc06f61f9a7e200ddc528ab86ed03f5427e31a9204ba1"
+      },
+      {
+        "file": "README.zh-CN.md",
+        "code_blocks_preserved": true,
+        "relative_links_exist": true,
+        "sha256": "720a57f1587d434f5080ff912b11520d64b181de98894f3ad939b04d2bb7f84a"
+      }
+    ]
+  },
+  "frozen_scientific_modules_unchanged": 99,
+  "dependencies": {
+    "attrs": "26.1.0",
+    "biopython": "1.88",
+    "cloudpickle": "3.1.3",
+    "colorama": "0.4.6",
+    "demes": "0.2.3",
+    "iniconfig": "2.3.1",
+    "joblib": "1.6.0",
+    "jsonschema": "4.26.0",
+    "jsonschema-specifications": "2025.9.1",
+    "llvmlite": "0.50.0",
+    "msprime": "1.3.4",
+    "narwhals": "2.29.0",
+    "networkx": "3.7",
+    "newick": "1.11.0",
+    "numba": "0.68.1",
+    "numpy": "1.26.4",
+    "packaging": "26.3",
+    "pluggy": "1.7.0",
+    "Pygments": "2.21.0",
+    "pytest": "8.4.2",
+    "referencing": "0.37.0",
+    "rpds-py": "2026.9.1",
+    "ruamel.yaml": "0.19.1",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.17.1",
+    "threadpoolctl": "3.8.0",
+    "tskit": "0.6.4",
+    "typing_extensions": "4.16.0"
+  },
+  "ci": "GitHub workflow defines Windows/Linux and Python 3.11/3.12; live results are available on the repository Actions page",
+  "scope": "Release packaging and frozen numerical regression; no new comparative-performance experiment"
+}

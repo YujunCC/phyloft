@@ -1,0 +1,27 @@
+{
+  "version": "0.17.0",
+  "input_sha256": "122b0f594e53dcedb99f73c087bbb352162ec88640b8d4b56fa86ff4210bfa66",
+  "sources": [
+    "cp",
+    "ITS"
+  ],
+  "tree_mode": "per-source",
+  "outgroup": null,
+  "replicates": 64,
+  "minimum_bases": 20,
+  "seed": 61106,
+  "metadata_digest": "8a5d8d96112adfbcc7783e02b7fc3481adbb22bd07e3871ccd46298bc9b170aa",
+  "configuration": {
+    "initial_panels": 24,
+    "stages": 1,
+    "added_panels": 8,
+    "rounds": 4,
+    "order": 1,
+    "seed": 61106,
+    "threads": 1,
+    "search_mode": "nni",
+    "pair_start": false
+  },
+  "representatives": "require-unique",
+  "code_fingerprint": "1dbe21586b4ff53c765055e6f041e46410bce6e3a99f4c7f8a0a085fa7124177"
+}

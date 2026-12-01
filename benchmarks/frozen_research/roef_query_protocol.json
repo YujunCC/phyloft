@@ -1,0 +1,22 @@
+{
+  "seed_base": 791106001,
+  "scenarios": [
+    "clear",
+    "radiation",
+    "introgression",
+    "missing"
+  ],
+  "replicates": 24,
+  "budget": 32,
+  "error": 0.8,
+  "primary": "Tie-aware unseen-population reference retrieval, adaptive32 vs same-model static32 and ROEF geometry32",
+  "controls": "Complete DNA distance and complete reference model retained; truth is evaluation only",
+  "data": "24 distinct populations;18 train/6 test;96 independent250bp loci; whole populations withheld",
+  "development": "research/roef_contact_units/DEVELOPMENT.md",
+  "hashes": {
+    "research\\roef_contact_units\\benchmark.py": "568905c21411f30cf3b74467dd44b4b99c866b19192834bfd49a5dcf7de86a36",
+    "src\\radiation_phylo\\roef_connections.py": "e30e979376621ca65c459c50c3eae00422bb57049c7da6410bb949b5897d64d1",
+    "src\\radiation_phylo\\relational_panel.py": "0d1fc8461c6856033479d8f3aa6d7dea598405655c66baad41323a94be92ac1a",
+    "scripts\\benchmark_local_components.py": "2aec0b6a1514b9a82f343efaa67283d02cde52c9d0102f24a68f97c35963354b"
+  }
+}
