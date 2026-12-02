@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phyloft"
-version = "0.17.0"
+version = "0.17.1"
 description = "Sample-level genetic connections, adaptive regional backbones and classification evidence"
 readme = "README.md"
 license = {file = "LICENSE"}

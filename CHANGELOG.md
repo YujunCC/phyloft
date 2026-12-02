@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.1 — 2026-12-02
+
+- Added author ORCID (`0009-0005-1741-7931`) to `CITATION.cff` and added `.zenodo.json` for Zenodo software archival and DOI minting.
+- No changes to scientific algorithms, command interfaces, or frozen numerical kernels.
+
 ## 0.17.0 — 2026-12-01
 
 - Named the public project PHYLOFT; retained the ROEF method name.

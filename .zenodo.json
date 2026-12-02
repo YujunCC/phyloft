@@ -1,0 +1,20 @@
+{
+  "title": "PHYLOFT: Phylogenetic Links, Overlapping Features and Trees",
+  "upload_type": "software",
+  "description": "A Python toolkit for source-specific genetic connections (ROEF: Replicated Overlapping Evolutionary Factors), overlapping diagnostic groups, adaptive regional phylogenetic backbones, complete-likelihood local history inference, and sample-level taxonomic evidence reports.",
+  "creators": [
+    {
+      "name": "雨筠YujunCC",
+      "orcid": "0009-0005-1741-7931"
+    }
+  ],
+  "license": "BSD-3-Clause",
+  "keywords": [
+    "phylogenetics",
+    "taxonomy",
+    "rapid radiation",
+    "genetic connections",
+    "ROEF",
+    "Haworthia"
+  ]
+}
