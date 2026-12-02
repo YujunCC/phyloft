@@ -8,6 +8,7 @@ authors:
     website: "https://github.com/YujunCC"
 version: 0.17.1
 date-released: 2026-12-02
+doi: 10.5281/zenodo.24742273
 license: BSD-3-Clause
 url: "https://github.com/YujunCC/phyloft"
 repository-code: "https://github.com/YujunCC/phyloft"

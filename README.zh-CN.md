@@ -1,5 +1,7 @@
 # PHYLOFT
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24742273.svg)](https://doi.org/10.5281/zenodo.24742273)
+
 **PHYlogenetic Links, Overlapping Features and Trees**
 
 发现系统发生联系、重叠特征与关系树。
@@ -125,6 +127,6 @@ python benchmarks/reproduce_frozen_case.py --out outputs/regression
 
 ## 作者、许可证与引用
 
-作者：**雨筠YujunCC**。代码使用[BSD-3-Clause许可证](LICENSE)，允许学术和商业使用、修改及再分发，要求保留版权声明，禁止借作者名义为衍生产品背书。
+作者：**雨筠YujunCC**（[ORCID: 0009-0005-1741-7931](https://orcid.org/0009-0005-1741-7931)）。代码使用[BSD-3-Clause许可证](LICENSE)，允许学术和商业使用、修改及再分发，要求保留版权声明，禁止借作者名义为衍生产品背书。
 
-引用软件时，可使用[CITATION.cff](CITATION.cff)或GitHub页面的“Cite this repository”，并写明实际使用的版本。目前尚无对应论文，软件引用用于标明分析采用的实现。
+引用软件时，可使用[CITATION.cff](CITATION.cff)、GitHub页面的“Cite this repository”，或直接引用 Zenodo 永久归档 DOI（所有版本总 DOI：[`10.5281/zenodo.24742273`](https://doi.org/10.5281/zenodo.24742273)；`v0.17.1` 版本 DOI：[`10.5281/zenodo.24742274`](https://doi.org/10.5281/zenodo.24742274)），并写明实际使用的版本。目前尚无对应论文，软件引用用于标明分析采用的实现。

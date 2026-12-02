@@ -1,5 +1,7 @@
 # PHYLOFT
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24742273.svg)](https://doi.org/10.5281/zenodo.24742273)
+
 **PHYlogenetic Links, Overlapping Features and Trees.**
 
 PHYLOFT grew out of research on classification and evolution in **Haworthia**. Shallow genetic divergence, hybridization and different genetic connections among populations motivated a framework that preserves sample-level evidence and examines existing names after fitting. The methods can also be used to study other difficult taxonomic groups.
@@ -123,6 +125,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for changes and bug reports. Release chec
 
 ## Author, license and citation
 
-Developed by **雨筠YujunCC**. PHYLOFT is released under the [BSD-3-Clause license](LICENSE).
+Developed by **雨筠YujunCC** ([ORCID: 0009-0005-1741-7931](https://orcid.org/0009-0005-1741-7931)). PHYLOFT is released under the [BSD-3-Clause license](LICENSE).
 
-To cite the software, use [CITATION.cff](CITATION.cff) or GitHub's “Cite this repository” button, and record the version used. There is no associated paper yet; the software citation identifies the implementation used in an analysis.
+To cite the software, use [CITATION.cff](CITATION.cff), GitHub's “Cite this repository” button, or the Zenodo archive DOI ([`10.5281/zenodo.24742273`](https://doi.org/10.5281/zenodo.24742273) for all versions; [`10.5281/zenodo.24742274`](https://doi.org/10.5281/zenodo.24742274) for `v0.17.1`), and record the version used. There is no associated paper yet; the software citation identifies the implementation used in an analysis.
