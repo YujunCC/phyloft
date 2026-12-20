@@ -1,7 +1,7 @@
 {
   "title": "PHYLOFT: Phylogenetic Links, Overlapping Features and Trees",
   "upload_type": "software",
-  "description": "A Python toolkit for source-specific genetic connections (ROEF: Replicated Overlapping Evolutionary Factors), overlapping diagnostic groups, adaptive regional phylogenetic backbones, complete-likelihood local history inference, and sample-level taxonomic evidence reports.",
+  "description": "A Python toolkit for multi-signal source-specific genetic connections (ROEF: Replicated Overlapping Evolutionary Factors with IUPAC heterozygotes and Simple Indel Coding), multi-locus overlapping factor and reticulation hotspot scanning, post-fit database curatorial auditing, adaptive regional phylogenetic backbones, complete-likelihood local history inference, and sample-level taxonomic evidence reports.",
   "creators": [
     {
       "name": "雨筠YujunCC",

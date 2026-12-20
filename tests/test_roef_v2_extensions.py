@@ -1,0 +1,184 @@
+import json
+import subprocess
+import sys
+import numpy as np
+from radiation_phylo.roef_connections import fit_connections
+from radiation_phylo.roef_multisignal import (
+    encode_multisignal_alignment,
+    dna_codes_to_encoded_source,
+    fit_multisignal_connections,
+    discover_multisignal_units,
+    multisignal_signature_bounds,
+    build_multisignal_atlas,
+)
+from radiation_phylo.roef_multilocus import discover_multilocus_roef
+from radiation_phylo.roef_audit import (
+    audit_patchwork_database,
+    design_diagnostic_barcode,
+    classify_openset_barcode,
+)
+
+
+def test_multisignal_reduces_identically_to_v1_on_standard_acgt_missing():
+    rng = np.random.default_rng(20261220)
+    x = rng.integers(0, 4, (16, 60), dtype=np.uint8)
+    x[rng.random(x.shape) < 0.15] = 4
+    pops = np.array([f'P{i // 2}' for i in range(16)])
+
+    v1 = fit_connections(x, populations=pops, error=0.8)
+    v2 = fit_multisignal_connections(dna_codes_to_encoded_source(x), populations=pops, error=0.8)
+
+    r1 = v1.query(x, budget=None, exclude_populations=pops)
+    r2 = v2.query(dna_codes_to_encoded_source(x), exclude_populations=pops)
+
+    np.testing.assert_allclose(r1['weights'], r2['weights'], atol=1e-12)
+    np.testing.assert_allclose(r1['log_evidence'], r2['log_evidence'], atol=1e-12, equal_nan=True)
+    np.testing.assert_array_equal(r1['overlap'], r2['overlap'])
+
+
+def test_sic_indel_distinguishes_internal_indels_from_terminal_unsequenced_and_nested_gaps():
+    # Rows 0,1: wild-type spanning full 30bp
+    # Rows 2,3: shared internal 4bp deletion at [12,16)
+    # Row 4: strictly longer enclosing 8bp deletion at [10,18) -> SIC inapplicable (2) for [12,16)
+    # Row 5: partial amplicon sequenced only on [18,30), padded with leading '----' -> missing (2) for [12,16)
+    wt = 'ACGTACGTACGTGGGGACGTACGTACGTAA'
+    d4 = 'ACGTACGTACGT----ACGTACGTACGTAA'
+    d8 = 'ACGTACGTAC--------GTACGTACGTAA'
+    part = '------------------GTACGTACGTAA'
+    mat = np.array([list(s) for s in [wt, wt, d4, d4, d8, part]])
+    # Fit strictly on rows 0..3 (simulating holdout where rows 4..5 are unseen test queries)
+    enc = encode_multisignal_alignment(mat, fit_rows=np.array([0, 1, 2, 3]), min_marker_bases=10)
+    assert enc.n_indel_features == 1
+    col = enc.indel_states[:, 0].tolist()
+    assert col == [0, 0, 1, 1, 2, 2]
+
+    # Verify 1-bp homopolymer slippage is filtered out by default (min_indel_length=2)
+    h0 = 'ACGTACGTACGTTTTTACGTACGTACGTAA'
+    h1 = 'ACGTACGTACGTTTT-ACGTACGTACGTAA'
+    hmat = np.array([list(s) for s in [h0, h0, h1, h1]])
+    assert encode_multisignal_alignment(hmat).n_indel_features == 0
+    assert encode_multisignal_alignment(hmat, min_indel_length=1).n_indel_features == 1
+
+
+def test_iupac_heterozygotes_tighten_bounds_and_trigger_openset_admixed_detection():
+    # Clade A (rows 0..3): C at 0..3, A elsewhere
+    # Clade B (rows 4..7): T at 0..3, G at 4..7
+    # Background Clade C (rows 8..11): T at 0..3, A at 4..7
+    base = np.full((12, 30), 'A')
+    base[0:4, 0:4] = 'C'
+    base[4:12, 0:4] = 'T'
+    base[4:8, 4:8] = 'G'
+    enc_train = encode_multisignal_alignment(base)
+    units = discover_multisignal_units(enc_train)
+    assert len(units) >= 2
+
+    panel = design_diagnostic_barcode(units, min_redundancy=3, max_features=12)
+    # Construct 3 queries: (0) pure Clade A, (1) F1 hybrid (Y={C,T} at 0..3, R={A,G} at 4..7), (2) outgroup all-? / background
+    q_pure = base[0].copy()
+    q_hyb = base[8].copy()
+    q_hyb[0:4] = 'Y'
+    q_hyb[4:8] = 'R'
+    q_nov = base[8].copy()
+    enc_q = encode_multisignal_alignment(np.stack([q_pure, q_hyb, q_nov]), include_indels=False)
+
+    # Check tightened IUPAC bounds compared to missing '?'
+    q_miss = q_pure.copy()
+    q_miss[0:4] = '?'
+    b_hyb = multisignal_signature_bounds(units[0], enc_q)
+    b_miss = multisignal_signature_bounds(units[0], encode_multisignal_alignment(q_miss[None], include_indels=False))
+    assert b_hyb['bridging_sites'][1] >= 2
+    assert (b_hyb['upper'][1] - b_hyb['lower'][1]) <= (b_miss['upper'][0] - b_miss['lower'][0]) + 1e-9
+
+    preds = classify_openset_barcode(panel, enc_q)
+    assert preds[0]['status'] == 'assigned'
+    assert preds[1]['status'] == 'admixed_or_transitional'
+    assert preds[2]['status'] == 'unresolved'
+
+
+def test_multilocus_roef_separates_symmetric_ils_from_asymmetric_reticulation():
+    rng = np.random.default_rng(42)
+    ids = ['Out', 'A1', 'A2', 'H', 'B1', 'B2']
+
+    def make_locus(clades: list[list[int]], muts: int = 4) -> np.ndarray:
+        seq = rng.integers(0, 4, (1, 120), dtype=np.uint8)
+        dna = np.tile(seq, (6, 1))
+        col = 0
+        for cl in clades:
+            for _ in range(muts):
+                dna[cl, col] = (dna[cl, col] + 1) % 4
+                col += 1
+        # Small terminal noise
+        for i in range(6):
+            c = 60 + i * 2
+            dna[i, c] = (dna[i, c] + 1) % 4
+        return dna
+
+    # Dataset 1: Pure ILS (40 loci ((A1,A2),H) vs (B1,B2); 10 loci H+B; 10 loci A+B -> exact 10:10 minor symmetry!)
+    pure_loci = (
+        [make_locus([[1, 2], [1, 2, 3], [4, 5]]) for _ in range(40)]
+        + [make_locus([[1, 2], [3, 4, 5], [4, 5]]) for _ in range(10)]
+        + [make_locus([[1, 2], [1, 2, 4, 5], [4, 5]]) for _ in range(10)]
+    )
+    res_pure = discover_multilocus_roef(pure_loci, ids, outgroup='Out', min_support_loci=5)
+    assert res_pure['reticulate_hotspot_count'] == 0
+
+    # Dataset 2: Asymmetric introgression (38 loci ((A1,A2),H); 20 loci (H,(B1,B2)); only 2 loci (A,(B1,B2)))
+    retic_loci = (
+        [make_locus([[1, 2], [1, 2, 3], [4, 5]]) for _ in range(38)]
+        + [make_locus([[1, 2], [3, 4, 5], [4, 5]]) for _ in range(20)]
+        + [make_locus([[1, 2], [1, 2, 4, 5], [4, 5]]) for _ in range(2)]
+    )
+    res_retic = discover_multilocus_roef(retic_loci, ids, outgroup='Out', min_support_loci=5)
+    assert res_retic['secondary_overlapping_factor_count'] >= 1
+    assert res_retic['reticulate_hotspot_count'] >= 1
+    hs = res_retic['reticulate_hotspots'][0]
+    assert 'H' in hs['focal_lineage']
+    assert hs['holm_p'] < 0.01
+
+
+def test_audit_and_new_cli_subcommands(tmp_path):
+    fa1 = tmp_path / 'cp.fa'
+    fa2 = tmp_path / 'its.fa'
+    # 11 samples across 3 species:
+    # - s3 is annotated Genus alpha (s1,s2=seq_a) but carries Genus beta DNA in BOTH cp and ITS -> putative_voucher_misidentifications
+    # - s10 is annotated Genus gamma (s7,s8,s9,s11=seq_c) with Genus beta cp DNA and NO ITS -> single_source_alien_embeddings
+    seq_a = 'ACGTACGTACGT----ACGTACGTACGTAA'
+    seq_b = 'TGCATGCATGCAATCGACGTACGTACGTCC'
+    seq_c = 'GGGGCCCCAAAATTTTCCCCGGGGTTTTAA'
+    miss = '?' * len(seq_a)
+    cp_seqs = [seq_a, seq_a, seq_b, seq_b, seq_b, seq_b, seq_c, seq_c, seq_c, seq_b, seq_c]
+    its_seqs = [seq_a, seq_a, seq_b, seq_b, seq_b, seq_b, seq_c, seq_c, seq_c, miss, seq_c]
+    fa1.write_text(''.join(f'>s{i + 1}\n{sq}\n' for i, sq in enumerate(cp_seqs)))
+    fa2.write_text(''.join(f'>s{i + 1}\n{sq}\n' for i, sq in enumerate(its_seqs)))
+    meta_p = tmp_path / 'meta.json'
+    meta_p.write_text(json.dumps({
+        's1': {'reviewed_name': 'Genus alpha', 'voucher': 'V1'},
+        's2': {'reviewed_name': 'Genus alpha', 'voucher': 'V2'},
+        's3': {'reviewed_name': 'Genus alpha', 'voucher': 'V3_mislabelled'},
+        's4': {'reviewed_name': 'Genus beta', 'voucher': 'V4'},
+        's5': {'reviewed_name': 'Genus beta', 'voucher': 'V5'},
+        's6': {'reviewed_name': 'Genus beta', 'voucher': 'V6'},
+        's7': {'reviewed_name': 'Genus gamma', 'voucher': 'V7'},
+        's8': {'reviewed_name': 'Genus gamma', 'voucher': 'V8'},
+        's9': {'reviewed_name': 'Genus gamma', 'voucher': 'V9'},
+        's10': {'reviewed_name': 'Genus gamma', 'voucher': 'V10_cp_capture_only'},
+        's11': {'reviewed_name': 'Genus gamma', 'voucher': 'V11'},
+    }))
+
+    subprocess.run([
+        sys.executable, '-m', 'radiation_phylo', 'roef',
+        '--multisignal-fasta', f'cp={fa1}', '--multisignal-fasta', f'ITS={fa2}',
+        '--metadata', str(meta_p), '--replicates', '48', '--minimum-bases', '10',
+        '--out', str(tmp_path / 'ms_out'),
+    ], check=True)
+    subprocess.run([
+        sys.executable, '-m', 'radiation_phylo', 'audit',
+        '--atlas', str(tmp_path / 'ms_out/atlas.json'),
+        '--out', str(tmp_path / 'audit_out'), '--min-enrichment', '2.0',
+    ], check=True)
+    aud = json.loads((tmp_path / 'audit_out/audit.json').read_text(encoding='utf8'))
+    mis_ids = [r['id'] for r in aud['putative_voucher_misidentifications']]
+    single_ids = [r['id'] for r in aud['single_source_alien_embeddings']]
+    assert 's3' in mis_ids
+    assert 's10' not in mis_ids
+    assert 's10' in single_ids

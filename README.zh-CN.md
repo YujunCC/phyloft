@@ -53,6 +53,9 @@ phyloft analyze --data examples/paired_sources.npz --metadata examples/metadata.
 | 想解决的问题 | 命令 | 主要输出 |
 | --- | --- | --- |
 | 哪些样本共享有区分力的DNA特征？ | `phyloft roef` | 样本联系、重叠特征组和缺失证据范围 |
+| 比对FASTA中哪些样本共享SNP、杂合双峰与2bp以上内部插缺特征？ | `phyloft roef --multisignal-fasta` | 多信号ROEF图谱（`atlas.json`），含杂合桥接与结构插缺证据 |
+| 成百上千个独立基因座中存在哪些重叠因子与跨物种交流热点？ | `phyloft multilocus` | 主干因子、次级重叠因子与四象限不对称检验热点 |
+| 无标签拟合后哪些凭证存在核质分流、双源错鉴或单源异种嵌入？ | `phyloft audit` | 拟合后数据库质检清单（`audit.json`） |
 | 多个独立遗传区域支持怎样的全局树？ | `phyloft backbone` | Newick树文件、竞争树和局部证据 |
 | 少量研究单元支持怎样的分支与交流历史？ | `phyloft history` | 候选历史、拟合参数、骨架树和专门报告 |
 | 联系和来源树与现有分类有什么关系？ | `phyloft analyze` | 单文件交互报告 |

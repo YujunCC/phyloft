@@ -51,6 +51,9 @@ PHYLOFT runs on the CPU and defaults to one numerical thread. It needs neither e
 | Your question | Command | Main output |
 | --- | --- | --- |
 | Which samples share distinctive DNA features? | `phyloft roef` | Connections, overlapping feature groups and missing-data bounds |
+| Which samples share SNPs, heterozygous double peaks and structural indels in aligned FASTAs? | `phyloft roef --multisignal-fasta` | Multi-signal ROEF atlas (`atlas.json`) with IUPAC and indel evidence |
+| Which overlapping clades and reticulation hotspots recur across hundreds or thousands of loci? | `phyloft multilocus` | Primary backbone, secondary overlapping factors and quartet-asymmetry hotspots |
+| Which database vouchers show cytonuclear conflict or alien embedding after unsupervised fitting? | `phyloft audit` | Post-fit curatorial audit (`audit.json`) separating dual-source vs single-source anomalies |
 | What global tree fits independent inherited regions? | `phyloft backbone` | A Newick tree, competing trees and local evidence |
 | Which branching and gene-flow histories fit a focused set of units? | `phyloft history` | Candidate histories, fitted parameters, a scaffold tree and a separate report |
 | How do connections and source trees compare with existing names? | `phyloft analyze` | A single-file interactive report |

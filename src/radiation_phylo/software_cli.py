@@ -153,9 +153,17 @@ def main(argv=None):
     for command in ('roef', 'backbone', 'analyze'):
         p = sub.add_parser(command, help={'roef':'Discover connections and feature units',
             'backbone':'Fit one global regional backbone', 'analyze':'Generate an integrated offline workbench'}[command])
-        p.add_argument('--data', required=True); p.add_argument('--sources', nargs='+')
+        p.add_argument('--data', required=(command != 'roef'))
+        p.add_argument('--sources', nargs='+')
         p.add_argument('--out', required=True); p.add_argument('--metadata')
         p.add_argument('--threads', type=int, default=1); p.add_argument('--seed', type=int, default=61106)
+        if command == 'roef':
+            p.add_argument('--multisignal-fasta', action='append', metavar='SOURCE=FILE',
+                help='Run multi-signal ROEF (SNPs + IUPAC ambiguity + SIC indels) directly on aligned FASTAs')
+            p.add_argument('--min-indel-length', type=int, default=2,
+                help='Minimum internal indel length in bp for Simple Indel Coding (default 2 filters 1-bp homopolymer slippage)')
+            p.add_argument('--gap-radius', type=int, default=1,
+                help='Mask SNP/IUPAC base calls within this radius of alignment gaps (default 1)')
         if command != 'backbone':
             p.add_argument('--replicates', type=int, default=64)
             p.add_argument('--minimum-bases', type=int, default=20)
@@ -171,6 +179,16 @@ def main(argv=None):
             p.add_argument('--representatives', choices=['require-unique', 'best-covered'], default='require-unique')
         if command == 'analyze':
             p.add_argument('--tree-mode', choices=['per-source','combined','none'], default='per-source')
+    p = sub.add_parser('multilocus', help='Discover multi-locus (K>>2) overlapping ROEF factors and reticulation hotspots')
+    p.add_argument('--data', required=True); p.add_argument('--sources', nargs='+')
+    p.add_argument('--out', required=True); p.add_argument('--outgroup')
+    p.add_argument('--minimum-bases', type=int, default=20)
+    p.add_argument('--min-support-loci', type=int, default=3)
+    p.add_argument('--min-gcf', type=float, default=0.05)
+    p.add_argument('--seed', type=int, default=20261220)
+    p = sub.add_parser('audit', help='Post-fit curatorial audit of a fitted ROEF atlas against taxon metadata')
+    p.add_argument('--atlas', required=True); p.add_argument('--metadata')
+    p.add_argument('--out', required=True); p.add_argument('--min-enrichment', type=float, default=3.0)
     p = sub.add_parser('query', help='Query a saved source-local reference model with new samples')
     p.add_argument('--model', required=True); p.add_argument('--data', required=True)
     p.add_argument('--source', required=True); p.add_argument('--out', required=True)
@@ -184,10 +202,61 @@ def main(argv=None):
         if a.command == 'prepare':
             print(prepare_fasta(a.fasta, a.out, a.metadata, a.mask_gaps_radius))
         elif a.command == 'roef':
+            if a.multisignal_fasta:
+                from Bio import SeqIO
+                from .roef_multisignal import encode_multisignal_alignment, build_multisignal_atlas
+                raw_by_src = {}; ids = []
+                for spec in a.multisignal_fasta:
+                    if '=' not in spec:
+                        raise ValueError('Use --multisignal-fasta SOURCE=aligned.fasta')
+                    sname, fname = spec.split('=', 1)
+                    recs = {r.id: str(r.seq).upper() for r in SeqIO.parse(fname, 'fasta')}
+                    if not recs or len({len(v) for v in recs.values()}) != 1:
+                        raise ValueError(f'{sname}: equal-length nonempty FASTA alignment required')
+                    raw_by_src[sname] = recs
+                    for rid in recs:
+                        if rid not in ids:
+                            ids.append(rid)
+                meta = metadata_for(ids, a.metadata)
+                pops = np.array([r.get('population_id', i) for i, r in zip(ids, meta)], dtype=str)
+                sblocks = np.array([r.get('sampling_block', r.get('population_id', i)) for i, r in zip(ids, meta)], dtype=str)
+                enc_sources = {}
+                for sname, recs in raw_by_src.items():
+                    L = len(next(iter(recs.values())))
+                    mat = np.array([list(recs.get(i, '?' * L)) for i in ids])
+                    enc_sources[sname] = encode_multisignal_alignment(
+                        mat, source_name=sname, gap_radius=a.gap_radius, min_indel_length=a.min_indel_length
+                    )
+                out_dir = Path(a.out); out_dir.mkdir(parents=True, exist_ok=True)
+                atlas = build_multisignal_atlas(enc_sources, ids, populations=pops, sampling_blocks=sblocks,
+                                                replicates=a.replicates, seed=a.seed, minimum_bases=a.minimum_bases)
+                atlas['metadata'] = meta
+                atomic_json(out_dir / 'atlas.json', atlas)
+                print('Saved', out_dir / 'atlas.json')
+            else:
+                if not a.data:
+                    raise ValueError('roef requires --data or --multisignal-fasta')
+                data = load_dataset(a.data, a.sources)
+                run_roef(data, out=a.out, metadata=a.metadata, replicates=a.replicates,
+                         seed=a.seed, minimum_bases=a.minimum_bases, threads=a.threads)
+                print('Saved', Path(a.out) / 'report.html')
+        elif a.command == 'multilocus':
+            from .roef_multilocus import discover_multilocus_roef
             data = load_dataset(a.data, a.sources)
-            run_roef(data, out=a.out, metadata=a.metadata, replicates=a.replicates,
-                     seed=a.seed, minimum_bases=a.minimum_bases, threads=a.threads)
-            print('Saved', Path(a.out) / 'report.html')
+            res = discover_multilocus_roef(data.regions, data.ids, populations=data.populations,
+                outgroup=a.outgroup, minimum_bases=a.minimum_bases,
+                min_support_loci=a.min_support_loci, min_gcf=a.min_gcf, seed=a.seed)
+            out_dir = Path(a.out); out_dir.mkdir(parents=True, exist_ok=True)
+            atomic_json(out_dir / 'multilocus_roef.json', res)
+            print('Saved', out_dir / 'multilocus_roef.json')
+        elif a.command == 'audit':
+            from .roef_audit import audit_patchwork_database
+            atlas = json.loads(Path(a.atlas).read_text(encoding='utf8'))
+            meta = metadata_for(atlas['ids'], a.metadata) if a.metadata else atlas.get('metadata')
+            res = audit_patchwork_database(atlas, meta, min_enrichment=a.min_enrichment)
+            out_dir = Path(a.out); out_dir.mkdir(parents=True, exist_ok=True)
+            atomic_json(out_dir / 'audit.json', res)
+            print('Saved', out_dir / 'audit.json')
         elif a.command == 'analyze':
             run_analysis(a)
         elif a.command == 'backbone':

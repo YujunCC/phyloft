@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0 — 2026-12-20
+
+- Added `radiation_phylo.roef_multisignal` and `phyloft roef --multisignal-fasta` for exact 4-bit IUPAC ambiguity/heterozygote marginal likelihoods, tightened missing-data bounds, and marker-aware Simple Indel Coding (`--min-indel-length 2`, `--gap-radius 1` defaults to filter 1-bp homopolymer slippage while retaining structural internal indels).
+- Fixed Bayes relative-enrichment (`lift`) reference normalization when outgroup references all carry negative log-evidence, rescuing cleanly isolated groups previously dropped into `unresolved` while reducing to frozen ROEF v1 (`< 1e-12`) on standard `ACGT?` inputs.
+- Added `radiation_phylo.roef_multilocus` and `phyloft multilocus` for scalable multi-locus ($K \gg 2$) overlapping factor discovery and parameter-free Buneman four-point binomial symmetry tests separating rapid-radiation incomplete lineage sorting from reticulate introgression.
+- Added `radiation_phylo.roef_audit` and `phyloft audit` for post-fit curatorial database auditing (`taxonomy_input=False`), separating multi-source putative voucher misidentifications from single-source organelle capture / single-marker embeddings, plus open-set 3-state diagnostic barcoding.
+- Preserved all 103 frozen scientific kernel files and existing numerical regressions without modification.
+
 ## 0.17.1 — 2026-12-02
 
 - Added author ORCID (`0009-0005-1741-7931`) to `CITATION.cff` and added `.zenodo.json` for Zenodo software archival and DOI minting.

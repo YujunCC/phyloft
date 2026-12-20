@@ -1,7 +1,7 @@
 {
   "project": "phyloft",
-  "version": "0.17.0",
-  "checked_at": "2026-12-01T05:57:47.663657+00:00",
+  "version": "0.18.0",
+  "checked_at": "2026-12-20T13:21:03.860521+00:00",
   "platform": "Windows-11-10.0.26300-SP0",
   "python": "3.12.4",
   "installation": {
@@ -11,7 +11,7 @@
     "installed_python_sources_match": true
   },
   "tests": {
-    "tests": 38,
+    "tests": 43,
     "failures": 0,
     "errors": 0,
     "skipped": 0
@@ -19,9 +19,9 @@
   "frozen_regression": {
     "case": "n7_moderate_r00",
     "passed": true,
-    "maximum_centered_evidence_error": 1.0800249583553523e-12,
-    "best_score_error": 2.5579538487363607e-13,
-    "score": -3.1623639228193525
+    "maximum_centered_evidence_error": 0.0,
+    "best_score_error": 0.0,
+    "score": -3.1623639228190967
   },
   "report_ui": {
     "passed": true,
@@ -38,13 +38,13 @@
         "file": "README.md",
         "code_blocks_preserved": true,
         "relative_links_exist": true,
-        "sha256": "75761875b560ce147c2dc06f61f9a7e200ddc528ab86ed03f5427e31a9204ba1"
+        "sha256": "2e5e9fc15e79a2a9979b690f220006c89cbc5fef0c5bfd9b9442a788c933ce9c"
       },
       {
         "file": "README.zh-CN.md",
         "code_blocks_preserved": true,
         "relative_links_exist": true,
-        "sha256": "720a57f1587d434f5080ff912b11520d64b181de98894f3ad939b04d2bb7f84a"
+        "sha256": "65b90ec26a435629fa770fab073b56037806c66c3dbcc82a0ec82a25f8db9005"
       }
     ]
   },
@@ -80,5 +80,5 @@
     "typing_extensions": "4.16.0"
   },
   "ci": "GitHub workflow defines Windows/Linux and Python 3.11/3.12; live results are available on the repository Actions page",
-  "scope": "Release packaging and frozen numerical regression; no new comparative-performance experiment"
+  "scope": "v0.18.0 multi-signal ROEF (IUPAC heterozygotes + >=2bp SIC indels + lift denominator fix), multi-locus reticulation hotspot scanning, post-fit database auditing, and frozen numerical regression"
 }
