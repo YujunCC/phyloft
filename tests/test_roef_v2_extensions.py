@@ -182,3 +182,81 @@ def test_audit_and_new_cli_subcommands(tmp_path):
     assert 's3' in mis_ids
     assert 's10' not in mis_ids
     assert 's10' in single_ids
+
+
+def test_homopolymer_filter_terminal_padding_and_empirical_feature_counts():
+    # 1. Poly-C homopolymer run (>=6bp CCCCCCCC) slippage indel is dropped while clean GGC 3bp indel is kept
+    s_full = 'ACGTACGTCCCCCCCCACGTGGCACGTAAA'
+    s_slip = 'ACGTACGTCCCCCC--ACGTGGCACGTAAA'
+    s_del3 = 'ACGTACGTCCCCCCCCACGT---ACGTAAA'
+    # Include an outgroup-induced all-gap column at index 0 and terminal '-' padding on row 5
+    mat = np.array([list('-' + s) for s in [s_full, s_full, s_slip, s_del3, s_del3, '----------' + s_del3[10:]]])
+    enc = encode_multisignal_alignment(mat, gap_radius=1, min_indel_length=2)
+    # Only the clean GGC 3bp indel should survive; poly-C 2bp slippage is filtered; col 1 ('A') is not erased by col 0 all-gap '-'
+    assert enc.n_indel_features == 1
+    assert (enc.snp_masks[:5, 1] == 1).all()
+    assert enc.snp_masks[5, 11] < 15  # first base after terminal '-' padding is preserved
+
+    # 2. Sister clades A (rows 0..2: C at site 2..4) and B (rows 3..5: T at site 2..4, plus shared non-outgroup sites)
+    # bridged by F1 heterozygote (row 6: Y={C,T} at site 2..4) do NOT collapse into one merged clade
+    seqs = np.full((11, 24), 'A')
+    seqs[0:7, 6:10] = 'G'   # shared macro-group (A + B + F1) vs background rows 7..10 ('A')
+    seqs[0:3, 2:5] = 'C'    # Clade A unique SNPs
+    seqs[3:6, 2:5] = 'T'    # Clade B
+    seqs[6, 2:5] = 'Y'      # F1 bridge between Clade A ('C') and Clade B ('T')
+    seqs[7:11, 2:5] = 'T'
+    enc2 = encode_multisignal_alignment(seqs, include_indels=False)
+    atlas = build_multisignal_atlas(
+        {'ITS': enc2},
+        [f'm{i}' for i in range(11)],
+        replicates=16,
+        minimum_bases=10,
+    )
+    its_units = atlas['sources']['ITS']['units']
+    clade_a = [u for u in its_units if set(u['members']) == {0, 1, 2}]
+    assert len(clade_a) == 1
+    assert 6 in clade_a[0]['bridging_heterozygotes']
+    f0 = clade_a[0]['features'][0]
+    assert max(f0['empirical_foreground']) == 1.0
+    assert f0['fg_total'] == 3
+    assert len(clade_a[0]['member_stabilities']) == 3
+
+
+def test_openset_anti_symplesiomorphy_guard_and_reference_polymorphic_iupac():
+    # Two opposing ingroup clades (rows 0..3 vs rows 4..7):
+    # - cols 0..3: derived in Clade B ('G'), ancestral ('A') in Clade A and outgroup
+    # - cols 4..5: derived in Clade A ('C'), ancestral ('T') in Clade B and outgroup
+    # - cols 10..11: polymorphic SNPs ('C' in Clade A, 'T' in Clade B) outside top-selected features
+    base = np.full((8, 30), 'A')
+    base[:, 4:6] = 'T'
+    base[0:4, 4:6] = 'C'   # derived in Clade A
+    base[4:8, 0:4] = 'G'   # derived in Clade B (4 sites -> outweighs 2 derived sites of Clade A on net sum!)
+    base[0:4, 10:12] = 'C'
+    base[4:8, 10:12] = 'T'
+    enc_train = encode_multisignal_alignment(base, include_indels=False)
+    units = discover_multisignal_units(enc_train, max_sites=6)
+    panel = design_diagnostic_barcode(units, min_redundancy=6, max_features=6)
+
+    # Queries:
+    # (0) Pure Clade A
+    # (1) Deep novel outgroup carrying ancestral 'A' at cols 0..3 (matching Clade A by symplesiomorphy)
+    #     but contradicting Clade A's derived 'C' at cols 4..5 ('T')
+    # (2) F1 hybrid carrying Y={C,T} at cols 10..11 (polymorphic reference columns)
+    q_pure = base[0].copy()
+    q_out = np.full(30, 'A')
+    q_out[4:6] = 'T'
+    q_out[10:12] = 'T'
+    q_hyb = base[0].copy()
+    q_hyb[10:12] = 'Y'
+    enc_q = encode_multisignal_alignment(np.stack([q_pure, q_out, q_hyb]), include_indels=False)
+
+    # Without contradiction guard, symplesiomorphic outgroup gets falsely assigned to Clade A
+    preds_unguarded = classify_openset_barcode(panel, enc_q, max_contradiction=None)
+    assert preds_unguarded[1]['status'] == 'assigned'
+
+    # With canonical ln(9) guard + reference_encoded polymorphic IUPAC check:
+    preds_guarded = classify_openset_barcode(panel, enc_q, reference_encoded=enc_train)
+    assert preds_guarded[0]['status'] == 'assigned'
+    assert preds_guarded[1]['status'] == 'unresolved'
+    assert preds_guarded[2]['status'] == 'admixed_or_transitional'
+    assert preds_guarded[2]['reference_polymorphic_iupac_sites'] >= 2

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 — 2026-12-25
+
+- Added two open-set safeguards to `classify_openset_barcode` in `radiation_phylo.roef_audit`: (1) a canonical anti-symplesiomorphy contradiction guard (`max_contradiction = ln(9)`, matching ROEF's core 9:1 log-odds scale) preventing divergent outgroups from matching unrooted bipartitions via shared ancestral states while contradicting derived diagnostic features; and (2) optional `reference_encoded` polymorphic IUPAC heterozygote verification so compact indel-heavy panels do not mask heterozygous SNP peaks.
+- Tightened `radiation_phylo.roef_multisignal` core unit discovery (`ln(9)` on unambiguous homozygous SNPs and clean SIC indels prior to heterozygous bridging projection), added mononucleotide homopolymer-run slippage filtering (`max_homopolymer_run = 6`) and terminal/all-gap padding neutralization, and exported raw empirical feature counts alongside smoothed scoring parameters.
+- Preserved all 103 frozen scientific kernel files and existing numerical regressions without modification.
+
 ## 0.18.0 — 2026-12-20
 
 - Added `radiation_phylo.roef_multisignal` and `phyloft roef --multisignal-fasta` for exact 4-bit IUPAC ambiguity/heterozygote marginal likelihoods, tightened missing-data bounds, and marker-aware Simple Indel Coding (`--min-indel-length 2`, `--gap-radius 1` defaults to filter 1-bp homopolymer slippage while retaining structural internal indels).

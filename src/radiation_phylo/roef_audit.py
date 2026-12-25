@@ -371,18 +371,24 @@ def classify_openset_barcode(
     panel: BarcodePanel,
     query_encoded: EncodedSource,
     *,
+    reference_encoded: EncodedSource | None = None,
     positive_threshold: float = float(np.log(4.0)),
+    max_contradiction: float | None = float(np.log(9.0)),
     min_bridging_sites: int = 2,
 ) -> list[dict]:
-    """3-state open-set specimen classification using the fault-tolerant barcode panel.
+    """3-state open-set specimen assignment using the fault-tolerant diagnostic panel.
 
     States:
-    - `assigned`: matches one unit (or nested sub-clade hierarchy) above threshold.
-    - `admixed_or_transitional`: either positively matches >=2 mutually disjoint units
-      (mosaic recombinant) or exhibits >= `min_bridging_sites` heterozygous 2-allele
-      IUPAC calls bridging foreground and background diagnostic states (F1/recent hybrid).
+    - `assigned`: matches one unit (or nested sub-clade hierarchy) above `positive_threshold`
+      without accumulating strong internal diagnostic contradiction (`neg_sum > -max_contradiction`,
+      guarding against outgroup symplesiomorphy on unrooted bipartitions).
+    - `admixed_or_transitional`: positively matches >=2 mutually disjoint units (mosaic
+      recombinant), exhibits >= `min_bridging_sites` heterozygous 2-allele IUPAC calls bridging
+      foreground and background diagnostic states, or (when `reference_encoded` is supplied)
+      carries >= `min_bridging_sites` 2-allele IUPAC calls on polymorphic reference SNP columns
+      whose alleles are observed in the reference library.
     - `unresolved`: insufficient observed diagnostic sites or out-of-distribution lineage
-      excluded by all panel units.
+      excluded or contradiction-rejected by all panel units.
     """
     nq = query_encoded.n_materials
     if not panel.restricted_units:
@@ -392,6 +398,38 @@ def classify_openset_barcode(
         multisignal_signature_bounds(u, query_encoded, threshold=positive_threshold, min_calls=2)
         for u in panel.restricted_units
     ]
+
+    # Per-unit negative contradiction sum to guard against outgroup symplesiomorphy
+    neg_sum_per_unit: list[np.ndarray] = []
+    for u in panel.restricted_units:
+        neg_s = np.zeros(nq, dtype=np.float64)
+        for fk, fi, fg, bg in zip(u.feature_kinds, u.feature_indices.tolist(), u.foreground, u.background):
+            llr = np.log(np.maximum(fg, 1e-300) / np.maximum(bg, 1e-300))
+            if fk == 'snp':
+                m = query_encoded.snp_masks[:, fi]
+                called = _INFORMATIVE4[m]
+                sc = np.where(called, _WEIGHTS4[m] @ llr, 0.0)
+            else:
+                ic = query_encoded.indel_states[:, fi] if fi < query_encoded.n_indel_features else np.full(nq, 2, dtype=np.uint8)
+                called = ic < 2
+                sc = np.where(called, _WEIGHTS2[ic] @ llr, 0.0)
+            neg_s += np.minimum(0.0, sc)
+        neg_sum_per_unit.append(neg_s)
+
+    # Optional reference-polymorphic IUPAC heterozygote verification (prevents SIC indels
+    # in a compact diagnostic panel from masking polymorphic heterozygous SNP peaks)
+    ref_poly_iupac_hits = np.zeros(nq, dtype=int)
+    if reference_encoded is not None and reference_encoded.n_snp_columns == query_encoded.n_snp_columns:
+        ref_masks = reference_encoded.snp_masks
+        col_obs_bits = np.zeros(ref_masks.shape[1], dtype=np.uint8)
+        for b in range(4):
+            bit = np.uint8(1 << b)
+            col_obs_bits |= np.where((ref_masks == bit).any(axis=0), bit, np.uint8(0))
+        poly_cols = _CARD4[col_obs_bits] >= 2
+        q_masks = query_encoded.snp_masks
+        ref_poly_iupac_hits = (
+            (_CARD4[q_masks] == 2) & poly_cols[None, :] & ((q_masks & col_obs_bits[None, :]) == q_masks)
+        ).sum(axis=1)
 
     decisions = []
     for qi in range(nq):
@@ -406,8 +444,9 @@ def classify_openset_barcode(
             eff_min = min(2, len(panel.restricted_units[ui].feature_kinds))
             if c_i >= eff_min:
                 s_i = float(b['score'][qi])
+                neg_i = float(neg_sum_per_unit[ui][qi])
                 unit_scores[uid] = round(s_i, 4)
-                if s_i >= positive_threshold:
+                if s_i >= positive_threshold and (max_contradiction is None or neg_i > -max_contradiction):
                     pos_units.append(ui)
                 if int(b['bridging_sites'][qi]) >= min_bridging_sites and float(b['upper'][qi]) >= positive_threshold:
                     bridge_units.append(ui)
@@ -424,7 +463,8 @@ def classify_openset_barcode(
                     has_disjoint_matches = True
                     break
 
-        if has_disjoint_matches or len(bridge_units) > 0:
+        ref_het_count = int(ref_poly_iupac_hits[qi])
+        if has_disjoint_matches or len(bridge_units) > 0 or ref_het_count >= min_bridging_sites:
             status = 'admixed_or_transitional'
         elif len(pos_units) >= 1:
             status = 'assigned'
@@ -442,6 +482,7 @@ def classify_openset_barcode(
             primary_unit=best_uid,
             matched_units=[panel.unit_ids[ui] for ui in pos_units],
             bridging_units=[panel.unit_ids[ui] for ui in bridge_units],
+            reference_polymorphic_iupac_sites=ref_het_count,
             max_observed_diagnostic_sites=max_calls,
             unit_scores=unit_scores,
         ))

@@ -13,7 +13,9 @@ all likelihoods, reference weights and unit bounds reduce to ROEF v1 to machine
 precision. Taxonomic names never enter fitting.
 """
 from __future__ import annotations
+from collections import Counter
 from dataclasses import dataclass
+from itertools import groupby
 import numpy as np
 from scipy.special import gammaln, softmax, xlogy
 from .roef_atlas import top_set, informative_neighbors
@@ -164,15 +166,18 @@ def extract_sic_indels(
     min_indel_length: int = 2,
     max_indel_length: int = 60,
     flank_anchor: int = 3,
+    max_homopolymer_run: int = 6,
+    homopolymer_exempt_length: int = 10,
 ) -> tuple[np.ndarray, list[IndelEvent]]:
     """Encode internal indels via marker-aware Simple Indel Coding (Simmons & Ochoterena 2000).
 
     Candidate indel intervals are discovered exclusively on `fit_rows` to prevent
     test-set leakage during holdout validation. Terminal unsequenced padding gaps,
-    1-bp homopolymer slippage below `min_indel_length` (default 2), unsequenced
-    internal sub-amplicons (> `max_indel_length`), ragged stutter lacking
-    `flank_anchor` contiguous flanking nucleotides, and strictly enclosing longer
-    deletions are coded as missing/inapplicable (2).
+    1-bp homopolymer slippage below `min_indel_length` (default 2), mononucleotide
+    repeat-tract slippage (`>= max_homopolymer_run` consecutive identical bases for
+    indels `< homopolymer_exempt_length`), unsequenced internal sub-amplicons
+    (> `max_indel_length`), ragged stutter lacking `flank_anchor` contiguous flanking
+    nucleotides, and strictly enclosing longer deletions are coded as missing (2) or skipped.
     """
     n = len(letters)
     fit_idx = np.arange(n, dtype=int) if fit_rows is None else np.asarray(fit_rows, dtype=int)
@@ -228,13 +233,54 @@ def extract_sic_indels(
                     col[i] = 0
             # Retain only intervals that show both presence (1) and absence (0) within fit_rows
             fit_vals = col[fit_idx]
-            if (fit_vals == 1).any() and (fit_vals == 0).any():
-                all_cols.append(col)
-                events.append(IndelEvent(m_name, s, e, g_start + s, g_start + e))
+            if not ((fit_vals == 1).any() and (fit_vals == 0).any()):
+                continue
+            if max_homopolymer_run and max_homopolymer_run > 0 and (e - s) < homopolymer_exempt_length:
+                ret_fit = fit_idx[fit_vals == 0]
+                pad_h = int(max_homopolymer_run)
+                w_start = max(0, s - pad_h)
+                w_end = min(sub_let.shape[1], e + pad_h)
+                win = sub_let[ret_fit, w_start:w_end]
+                cons_cols = []
+                for cj in range(win.shape[1]):
+                    acgt = [str(ch).upper() for ch in win[:, cj].tolist() if str(ch).upper() in ('A', 'C', 'G', 'T')]
+                    cons_cols.append(Counter(acgt).most_common(1)[0][0] if acgt else '?')
+                in_homopolymer = False
+                cur = 0
+                for ch_k, grp in groupby(cons_cols):
+                    r_len = len(list(grp))
+                    rs_abs = w_start + cur
+                    re_abs = rs_abs + r_len
+                    cur += r_len
+                    if ch_k in ('A', 'C', 'G', 'T') and r_len >= pad_h and rs_abs <= e and re_abs >= s:
+                        in_homopolymer = True
+                        break
+                if in_homopolymer:
+                    continue
+            all_cols.append(col)
+            events.append(IndelEvent(m_name, s, e, g_start + s, g_start + e))
 
     if not all_cols:
         return np.empty((n, 0), dtype=np.uint8), []
     return np.column_stack(all_cols), events
+
+
+def _neutralize_terminal_and_allgap_padding(marker_letters: np.ndarray) -> np.ndarray:
+    """Replace outgroup-only all-gap columns and terminal unsequenced '-' padding with '?'."""
+    sub = np.array(marker_letters, copy=True)
+    if sub.ndim != 2 or sub.size == 0:
+        return sub
+    obs = (sub != '-') & (sub != '?') & (sub != 'N') & (sub != 'n') & (sub != '.') & (sub != '')
+    all_gap_col = ~obs.any(axis=0)
+    if all_gap_col.any():
+        sub[:, all_gap_col] = '?'
+    has = obs.any(axis=1)
+    first = np.argmax(obs, axis=1)
+    last = sub.shape[1] - 1 - np.argmax(obs[:, ::-1], axis=1)
+    cols = np.arange(sub.shape[1])[None, :]
+    term = (~has[:, None]) | (cols < first[:, None]) | (cols > last[:, None])
+    sub[term & (sub == '-')] = '?'
+    return sub
 
 
 def encode_multisignal_alignment(
@@ -249,24 +295,27 @@ def encode_multisignal_alignment(
     max_indel_length: int = 60,
     flank_anchor: int = 3,
     min_marker_bases: int = 10,
+    max_homopolymer_run: int = 6,
 ) -> EncodedSource:
     """Encode raw marker character matrices into SNP+IUPAC masks and SIC indels.
 
-    Defaults (`gap_radius=1`, `min_indel_length=2`, `flank_anchor=3`) protect
-    gap-adjacent SNPs/IUPAC calls from alignment edge collisions and discard 1-bp
-    homopolymer slippage indels while retaining structural >= 2-bp indels.
+    Defaults (`gap_radius=1`, `min_indel_length=2`, `flank_anchor=3`,
+    `max_homopolymer_run=6`) protect gap-adjacent SNPs/IUPAC calls from internal
+    alignment edge collisions (without penalizing terminal padding or outgroup-only
+    gap columns) and discard homopolymer slippage indels while retaining clean
+    structural >= 2-bp indels.
     """
     from .roef_observations import local_call_mask
 
     if isinstance(raw_markers, np.ndarray):
-        letters = np.asarray(raw_markers)
+        letters = _neutralize_terminal_and_allgap_padding(np.asarray(raw_markers))
         marker_spans = [(source_name, 0, letters.shape[1])]
     else:
         parts = []
         marker_spans = []
         offset = 0
         for m_name, m_letters, _ in raw_markers:
-            arr = np.asarray(m_letters)
+            arr = _neutralize_terminal_and_allgap_padding(np.asarray(m_letters))
             parts.append(arr)
             marker_spans.append((str(m_name), offset, offset + arr.shape[1]))
             offset += arr.shape[1]
@@ -279,7 +328,7 @@ def encode_multisignal_alignment(
     if gap_radius > 0:
         for _, s, e in marker_spans:
             keep = local_call_mask(letters[:, s:e], gap_radius=gap_radius)
-            # If include_iupac=True, also preserve IUPAC calls not within gap_radius of '-'
+            # If include_iupac=True, also preserve IUPAC calls not within gap_radius of internal '-'
             if include_iupac:
                 sub = letters[:, s:e]
                 gap = sub == '-'
@@ -297,7 +346,7 @@ def encode_multisignal_alignment(
             letters, letters_to_snp_masks(letters), marker_spans,
             fit_rows=fit_rows, min_marker_bases=min_marker_bases,
             min_indel_length=min_indel_length, max_indel_length=max_indel_length,
-            flank_anchor=flank_anchor,
+            flank_anchor=flank_anchor, max_homopolymer_run=max_homopolymer_run,
         )
     else:
         indel_states = np.empty((len(letters), 0), dtype=np.uint8)
@@ -636,12 +685,22 @@ def discover_multisignal_units(
     s_pos = np.arange(encoded.n_snp_columns, dtype=int) if snp_positions is None else np.asarray(snp_positions, dtype=int)
     d_pos = np.arange(encoded.n_indel_features, dtype=int) if indel_positions is None else np.asarray(indel_positions, dtype=int)
 
-    # Filter to parsimony-informative SNP and indel features (at least 2 states with weight >= 1.5)
-    ws_all = _WEIGHTS4[encoded.snp_masks[:, s_pos]] if len(s_pos) else np.empty((n, 0, 4))
+    # Use unambiguous homozygous SNP calls (_CARD4 == 1) + clean SIC indels during core unit
+    # discovery so contact-zone IUPAC heterozygotes do not single-linkage chain parental clades;
+    # heterozygous bridging samples are then evaluated on full `encoded` via signature bounds.
+    homo_masks = np.where(_CARD4[encoded.snp_masks] == 1, encoded.snp_masks, np.uint8(15))
+    encoded_homo = EncodedSource(
+        snp_masks=homo_masks,
+        indel_states=encoded.indel_states,
+        indel_events=encoded.indel_events,
+        marker_spans=encoded.marker_spans,
+        iupac_polymorphic_calls=[],
+    )
+    ws_all = _WEIGHTS4[homo_masks[:, s_pos]] if len(s_pos) else np.empty((n, 0, 4))
     s_active_local = np.flatnonzero((ws_all.sum(axis=0) >= 1.5).sum(axis=-1) >= 2) if len(s_pos) else np.empty(0, int)
     s_cols = s_pos[s_active_local]
     ws = ws_all[:, s_active_local]  # (n, Ms, 4)
-    s_called = _INFORMATIVE4[encoded.snp_masks[:, s_cols]] if len(s_cols) else np.empty((n, 0), bool)
+    s_called = _INFORMATIVE4[homo_masks[:, s_cols]] if len(s_cols) else np.empty((n, 0), bool)
 
     wd_all = _WEIGHTS2[encoded.indel_states[:, d_pos]] if len(d_pos) else np.empty((n, 0, 2))
     d_active_local = np.flatnonzero((wd_all.sum(axis=0) >= 1.5).sum(axis=-1) >= 2) if len(d_pos) else np.empty(0, int)
@@ -731,10 +790,11 @@ def discover_multisignal_units(
         )
 
     def _predict_decision(u: MultiSignalUnit) -> tuple[np.ndarray, np.ndarray]:
-        b = multisignal_signature_bounds(u, encoded, threshold=float(np.log(3.0)), min_calls=2)
-        # Match Component.predict(budget=max_sites, min_calls=2) decision threshold ln(3) during refinement
-        pos = (b['score'] >= np.log(3.0)) & (b['calls'] >= 2)
-        neg = (b['score'] <= -np.log(3.0)) & (b['calls'] >= 2)
+        thr = float(np.log(9.0))
+        b = multisignal_signature_bounds(u, encoded_homo, threshold=thr, min_calls=2)
+        # Match Component.predict(budget=max_sites, min_calls=2) decision threshold ln(9) during refinement
+        pos = (b['score'] >= thr) & (b['calls'] >= 2)
+        neg = (b['score'] <= -thr) & (b['calls'] >= 2)
         return pos, (pos | neg)
 
     candidates: list[MultiSignalUnit] = []
@@ -847,11 +907,17 @@ def build_multisignal_atlas(
         candidates: list[MultiSignalUnit] = []
         for cu in rep_units:
             b = multisignal_signature_bounds(cu, enc_a)
-            if len(np.unique(g[b['identified']])) < 2:
+            mem_proj = b['identified']
+            if len(np.unique(g[mem_proj])) < 2:
+                continue
+            if any(
+                int((mem_proj & d.members).sum()) / max(1, int((mem_proj | d.members).sum())) >= 0.80
+                for d in candidates
+            ):
                 continue
             candidates.append(MultiSignalUnit(
-                members=b['identified'],
-                known=b['identified'] | b['excluded'],
+                members=mem_proj,
+                known=mem_proj | b['excluded'],
                 feature_kinds=cu.feature_kinds,
                 feature_indices=cu.feature_indices,
                 feature_labels=cu.feature_labels,
@@ -863,6 +929,8 @@ def build_multisignal_atlas(
 
         unit_hits = np.zeros(len(candidates), dtype=float)
         unit_eligible = np.zeros(len(candidates), dtype=int)
+        member_hits = np.zeros((len(candidates), len(active)), dtype=float)
+        member_eligible = np.zeros((len(candidates), len(active)), dtype=int)
         edge_hits = np.zeros((len(active), len(active)), dtype=int)
         edge_eligible = np.zeros_like(edge_hits)
         heldout = []
@@ -943,12 +1011,17 @@ def build_multisignal_atlas(
                 if int((target & known).sum()) < 2 or int(((~target) & known).sum()) < 2:
                     continue
                 unit_eligible[ci] += 1
-                best_j = max(
-                    (int((target & dm & known & dk).sum()) / max(1, int(((target | dm) & known & dk).sum()))
-                     for dm, dk in found),
-                    default=0.0,
-                )
+                member_eligible[ci, train] += 1
+                best_j = 0.0
+                best_dm = None
+                for dm, dk in found:
+                    j_val = int((target & dm & known & dk).sum()) / max(1, int(((target | dm) & known & dk).sum()))
+                    if j_val > best_j:
+                        best_j = j_val
+                        best_dm = dm
                 unit_hits[ci] += best_j >= 0.75
+                if best_j >= 0.50 and best_dm is not None:
+                    member_hits[ci, train[best_dm]] += 1.0
 
             if progress and (rep + 1) % 16 == 0:
                 progress(f'{source_name}: {rep + 1}/{replicates} multisignal refits')
@@ -1016,6 +1089,8 @@ def build_multisignal_atlas(
             count = int(unit_eligible[k])
             rate = float(unit_hits[k] / count) if count else None
             bounds = multisignal_signature_bounds(c, enc_a)
+            mem_mask = c.members
+            out_mask = ~c.members
             feat_records = []
             for fk, fi, fl, fg, bg, gn in zip(
                 c.feature_kinds, c.feature_indices.tolist(), c.feature_labels,
@@ -1023,8 +1098,26 @@ def build_multisignal_atlas(
             ):
                 if fk == 'snp':
                     dom = 'ACGT'[int(np.argmax(fg - bg))]
+                    mcol = enc_a.snp_masks[:, int(fi)]
+                    fg_w = _WEIGHTS4[mcol[mem_mask]].sum(axis=0)
+                    bg_w = _WEIGHTS4[mcol[out_mask]].sum(axis=0)
+                    fg_tot_w = float(fg_w.sum())
+                    bg_tot_w = float(bg_w.sum())
+                    emp_fg = (fg_w / fg_tot_w).tolist() if fg_tot_w > 0 else fg.tolist()
+                    emp_bg = (bg_w / bg_tot_w).tolist() if bg_tot_w > 0 else bg.tolist()
+                    fg_cnt = [int((mcol[mem_mask] == (1 << b)).sum()) for b in range(4)]
+                    bg_cnt = [int((mcol[out_mask] == (1 << b)).sum()) for b in range(4)]
+                    fg_tot = int(_INFORMATIVE4[mcol[mem_mask]].sum())
+                    bg_tot = int(_INFORMATIVE4[mcol[out_mask]].sum())
                 else:
                     dom = 'indel_present' if fg[1] > bg[1] else 'indel_absent'
+                    icol = enc_a.indel_states[:, int(fi)]
+                    fg_cnt = [int((icol[mem_mask] == 0).sum()), int((icol[mem_mask] == 1).sum())]
+                    bg_cnt = [int((icol[out_mask] == 0).sum()), int((icol[out_mask] == 1).sum())]
+                    fg_tot = fg_cnt[0] + fg_cnt[1]
+                    bg_tot = bg_cnt[0] + bg_cnt[1]
+                    emp_fg = [fg_cnt[0] / fg_tot, fg_cnt[1] / fg_tot] if fg_tot > 0 else fg.tolist()
+                    emp_bg = [bg_cnt[0] / bg_tot, bg_cnt[1] / bg_tot] if bg_tot > 0 else bg.tolist()
                 feat_records.append(dict(
                     kind=fk,
                     index=int(fi),
@@ -1033,12 +1126,25 @@ def build_multisignal_atlas(
                     gain=float(gn),
                     foreground=fg.tolist(),
                     background=bg.tolist(),
+                    empirical_foreground=emp_fg,
+                    empirical_background=emp_bg,
+                    fg_counts=fg_cnt,
+                    bg_counts=bg_cnt,
+                    fg_total=fg_tot,
+                    bg_total=bg_tot,
                 ))
+            mem_local_idx = np.flatnonzero(c.members)
+            mem_stabs = [
+                round(float(member_hits[k, li] / member_eligible[k, li]), 4)
+                if member_eligible[k, li] > 0 else None
+                for li in mem_local_idx.tolist()
+            ]
             bridging_mats = [int(active[i]) for i in np.flatnonzero(bounds['bridging_sites'] > 0)]
             units.append(dict(
                 id=f'{source_name}-U{k + 1:02d}',
                 source=source_name,
                 members=active[c.members].tolist(),
+                member_stabilities=mem_stabs,
                 compatible_members=active[bounds['compatible']].tolist(),
                 bridging_heterozygotes=bridging_mats,
                 known=active[c.known].tolist(),
