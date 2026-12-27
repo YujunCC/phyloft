@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.2 — 2026-12-27
+
+- Fixed post-fit voucher auditing (`audit_patchwork_database` in `radiation_phylo.roef_audit`) so coarse multi-species clade units no longer mask dual-source misidentifications: unit-level audit evidence is now restricted to taxonomically pure repeatable units ($\ge 75\%$ single heterospecific taxon and zero conspecifics).
+- Added unit test `test_audit_dual_source_misidentification_not_swamped_by_coarse_clade_units` in `tests/test_roef_v2_extensions.py` (`46/46` tests passing).
+- Updated `README.md`, `README.zh-CN.md`, and `docs/METHODS.md` with verified v2.0 ROEF multi-signal, open-set three-state, voucher-auditing perturbation, *Haworthia* s.l. ($n = 419$), and *Paphiopedilum* section *Barbata* ($n = 160$) benchmarks.
+- Preserved all 103 frozen scientific kernel files and existing numerical regressions without modification.
+
 ## 0.18.1 — 2026-12-25
 
 - Added two open-set safeguards to `classify_openset_barcode` in `radiation_phylo.roef_audit`: (1) a canonical anti-symplesiomorphy contradiction guard (`max_contradiction = ln(9)`, matching ROEF's core 9:1 log-odds scale) preventing divergent outgroups from matching unrooted bipartitions via shared ancestral states while contradicting derived diagnostic features; and (2) optional `reference_encoded` polymorphic IUPAC heterozygote verification so compact indel-heavy panels do not mask heterozygous SNP peaks.

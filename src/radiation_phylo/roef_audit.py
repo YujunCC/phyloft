@@ -180,26 +180,27 @@ def audit_patchwork_database(
                 e for e in all_edges_i
                 if e.get('status') == 'repeatable' and e.get('relative_enrichment', 0.0) >= min_enrichment
             ]
-            # Also check repeatable units containing specimen i with zero other conspecifics
+            # Evaluate species-level alien embedding on specimen-level repeatable edges plus
+            # taxonomically pure repeatable units (>=75% of other members from a single alien
+            # species and zero conspecifics). Coarse multi-species clade units are ignored so
+            # broad clade pools cannot dilute species-level counts or create false conspecific hits.
             unit_aliens = Counter()
             for u in units_by_src[s]:
                 if u.get('status') != 'repeatable':
                     continue
                 umem = [int(m_idx) for m_idx in u.get('members', [])]
-                if i in umem:
-                    if any(species_of[m_idx] == sp_i and str(pops[m_idx]) != str(pops[i]) for m_idx in umem):
-                        any_conspecific_link = True
-                        break
-                    for m_idx in umem:
-                        if m_idx != i:
-                            unit_aliens[species_of[m_idx]] += 1
-            if any_conspecific_link:
-                break
+                if i not in umem:
+                    continue
+                others = [m_idx for m_idx in umem if m_idx != i and str(pops[m_idx]) != str(pops[i])]
+                if not others or any(species_of[m_idx] == sp_i for m_idx in others):
+                    continue
+                o_cnt = Counter(species_of[m_idx] for m_idx in others)
+                top_o_sp, top_o_n = o_cnt.most_common(1)[0]
+                if top_o_sp != sp_i and (top_o_n / float(len(others))) >= 0.75:
+                    unit_aliens[top_o_sp] += top_o_n
             if rep_edges or unit_aliens:
                 evaluated_sources.append(s)
-                src_cnt = Counter()
-                for e in rep_edges:
-                    src_cnt[species_of[int(e['b'])]] += 1
+                src_cnt = Counter(species_of[int(e['b'])] for e in rep_edges)
                 for sp_a, cnt_a in unit_aliens.items():
                     src_cnt[sp_a] += cnt_a
                 alien_by_source[s] = src_cnt

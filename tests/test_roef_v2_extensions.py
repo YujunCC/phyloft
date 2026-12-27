@@ -260,3 +260,40 @@ def test_openset_anti_symplesiomorphy_guard_and_reference_polymorphic_iupac():
     assert preds_guarded[1]['status'] == 'unresolved'
     assert preds_guarded[2]['status'] == 'admixed_or_transitional'
     assert preds_guarded[2]['reference_polymorphic_iupac_sites'] >= 2
+
+
+def test_audit_dual_source_misidentification_not_swamped_by_coarse_clade_units():
+    # Two species (SpA: 0..3, SpB: 4..7) sharing a coarse clade unit (0..7) alongside a third species (SpC: 8..11).
+    # Material 0 is truly SpA across BOTH nuc & org edges, but curatorial metadata mislabels it as SpB!
+    # Even though material 0 shares a coarse multi-species unit with SpB, specimen-level repeatable edges
+    # must detect the dual-source misidentification cleanly.
+    atlas = {
+        'ids': [f'V{i}' for i in range(12)],
+        'populations': [f'P{i}' for i in range(12)],
+        'taxonomy_input': False,
+        'sources': {},
+    }
+    for src in ('nuc', 'org'):
+        edges = []
+        # V0 links cleanly to V1, V2, V3 (SpA) with high enrichment
+        for b in (1, 2, 3):
+            edges.append({'a': 0, 'b': b, 'status': 'repeatable', 'relative_enrichment': 5.0})
+        # Coarse clade unit spans both SpA and SpB (0..7)
+        units = [{'id': f'{src}-U01', 'status': 'repeatable', 'members': list(range(8))}]
+        atlas['sources'][src] = {'status': 'fitted', 'active': list(range(12)), 'edges': edges, 'units': units}
+
+    meta = []
+    for i in range(12):
+        sp = 'Genus spA' if i < 4 else ('Genus spB' if i < 8 else 'Genus spC')
+        meta.append({'reviewed_name': sp, 'voucher': f'V{i}'})
+    # Mislabel V0 (truly spA in both sources) as spB
+    meta[0]['reviewed_name'] = 'Genus spB'
+
+    aud = audit_patchwork_database(atlas, meta)
+    mis = aud['putative_voucher_misidentifications']
+    assert len(mis) == 1
+    assert mis[0]['material'] == 0
+    assert mis[0]['annotated_species'] == 'Genus spB'
+    assert mis[0]['embedded_in_species'] == 'Genus spA'
+    assert set(mis[0]['supporting_sources']) == {'nuc', 'org'}
+
